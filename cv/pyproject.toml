@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=78"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alpine-guard-cv"
+version = "0.1.0"
+description = "Offline, CPU-capable pose artifact pipeline for Alpine Guard"
+requires-python = ">=3.11,<3.15"
+dependencies = ["opencv-python-headless>=4.12,<6", "imageio-ffmpeg>=0.6,<1", "numpy>=2,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
+
+[project.scripts]
+alpine-guard = "alpine_guard.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["alpine_guard*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100

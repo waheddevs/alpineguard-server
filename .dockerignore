@@ -1,0 +1,16 @@
+.git
+.env
+**/.env
+**/.env.*
+!.env.example
+.venv
+.local
+artifacts
+weights
+**/node_modules
+**/dist
+**/.npm-cache
+**/__pycache__
+**/*.egg-info
+**/.pytest_cache
+**/.ruff_cache

@@ -1,0 +1,54 @@
+{
+  "name": "@alpineguard/api",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "scripts": {
+    "build": "prisma generate && tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/src/main.js",
+    "dev": "ts-node src/main.ts",
+    "lint": "eslint src test prisma/seed.ts",
+    "format": "prettier --write src test prisma/seed.ts",
+    "format:check": "prettier --check src test prisma/seed.ts",
+    "test": "npm run build && node --test dist/test/unit.test.js",
+    "test:integration": "npm run build && node scripts/test-postgres.mjs",
+    "test:integration:external": "npm run build && node --test --test-concurrency=1 dist/test/integration.test.js",
+    "db:migrate": "node dist/src/cli.js migrate",
+    "db:seed": "node dist/prisma/seed.js",
+    "import": "node dist/src/cli.js import",
+    "openapi": "node dist/src/openapi.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@prisma/client": "6.19.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.6.0",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.2",
+    "effect": "^3.22.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.30.0",
+    "@types/cookie-parser": "^1.4.9",
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.15.0",
+    "embedded-postgres": "^17.12.0-beta.19",
+    "eslint": "^9.30.0",
+    "prettier": "^3.6.0",
+    "prisma": "6.19.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.35.0"
+  }
+}

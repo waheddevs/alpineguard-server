@@ -1,0 +1,21 @@
+{
+  "name": "alpineguard-server",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix api run build",
+    "typecheck": "npm --prefix api run typecheck",
+    "lint": "npm --prefix api run lint",
+    "format": "npm --prefix api run format",
+    "test": "npm --prefix api test",
+    "test:integration": "npm --prefix api run test:integration",
+    "start": "npm --prefix api start",
+    "db:migrate": "npm --prefix api run db:migrate",
+    "db:seed": "npm --prefix api run db:seed",
+    "import": "npm --prefix api run import --",
+    "openapi": "npm --prefix api run openapi",
+    "demo": "docker compose up --build --wait",
+    "env:init": "node api/scripts/init-env.mjs",
+    "demo:local": "node api/scripts/demo-local.mjs",
+    "smoke": "node api/scripts/smoke.mjs"
+  }
+}

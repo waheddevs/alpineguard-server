@@ -1,0 +1,78 @@
+name: alpineguard
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: alpine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: alpineguard
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alpine -d alpineguard"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  media:
+    build:
+      context: .
+      dockerfile: cv/Dockerfile
+    command: ["demo", "--root", "/data"]
+    volumes:
+      - ./artifacts:/data
+  migrate:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      target: build
+    command: ["node", "dist/src/cli.js", "migrate"]
+    environment: &api_environment
+      DATABASE_URL: postgresql://alpine:${POSTGRES_PASSWORD}@db:5432/alpineguard?schema=public
+      PROJECT_ROOT: /app
+      MEDIA_ROOT: /data
+      NODE_ENV: development
+      PORT: 3001
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-http://localhost:3001,http://localhost:3000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SESSION_HOURS: ${SESSION_HOURS:-12}
+      DEMO_OPERATOR_PASSWORD: ${DEMO_OPERATOR_PASSWORD:?Set DEMO_OPERATOR_PASSWORD}
+      DEMO_VIEWER_PASSWORD: ${DEMO_VIEWER_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+  seed:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      target: runtime
+    command: ["node", "dist/prisma/seed.js"]
+    environment: *api_environment
+    volumes:
+      - ./artifacts:/data:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      media:
+        condition: service_completed_successfully
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      target: runtime
+    environment: *api_environment
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - ./artifacts:/data:ro
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres_data:

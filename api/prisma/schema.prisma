@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum Role {
+  OPERATOR
+  VIEWER
+}
+enum SourceMode {
+  DEMO
+  ANALYSIS
+}
+enum IncidentStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+enum IncidentType {
+  FALL
+  PROLONGED_INACTIVITY
+}
+enum Severity {
+  HIGH
+  MEDIUM
+}
+enum EventType {
+  DETECTED
+  ACKNOWLEDGED
+  PATROL_SIMULATED
+  RESOLVED
+}
+model User {
+  id String @id @default(uuid())
+  username String @unique
+  displayName String
+  passwordHash String
+  role Role
+  sessions AuthSession[]
+  idempotencyRecords IdempotencyRecord[]
+}
+model AuthSession {
+  tokenHash String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+model Camera {
+  id String @id
+  name String
+  zone String
+  sessions VideoSession[]
+  incidents Incident[]
+}
+model VideoSession {
+  id String @id
+  cameraId String
+  camera Camera @relation(fields: [cameraId], references: [id])
+  sourceMode SourceMode
+  startedAt DateTime
+  durationMs Int
+  width Int
+  height Int
+  sourceFps Float
+  analysisFps Float
+  videoPath String
+  posterPath String
+  manifestHash String
+  provenance Json
+  createdAt DateTime @default(now())
+  chunks PoseChunk[]
+  incidents Incident[]
+  @@index([cameraId, createdAt])
+}
+model PoseChunk {
+  sessionId String
+  session VideoSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  startMs Int
+  frames Json
+  @@id([sessionId, startMs])
+}
+model Incident {
+  id String @id @default(uuid())
+  cameraId String
+  camera Camera @relation(fields: [cameraId], references: [id])
+  sessionId String
+  session VideoSession @relation(fields: [sessionId], references: [id])
+  sourceEventId String
+  trackId String
+  type IncidentType
+  severity Severity
+  status IncidentStatus @default(OPEN)
+  confidence Float?
+  sourceMode SourceMode
+  detectedAt DateTime
+  videoTimeMs Int
+  acknowledgedAt DateTime?
+  resolvedAt DateTime?
+  snapshotPath String?
+  events IncidentEvent[]
+  idempotencyRecords IdempotencyRecord[]
+  @@unique([sessionId, sourceEventId])
+  @@index([detectedAt, id])
+  @@index([status, detectedAt])
+  @@index([severity, detectedAt])
+  @@index([type, detectedAt])
+  @@index([cameraId, detectedAt])
+}
+model IncidentEvent {
+  id String @id @default(uuid())
+  incidentId String
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  type EventType
+  at DateTime @default(now())
+  actorName String?
+  note String?
+  @@unique([incidentId, type])
+  @@index([incidentId, at])
+}
+model IdempotencyRecord {
+  actorId String
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  incidentId String
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  key String
+  payloadHash String
+  response Json
+  createdAt DateTime @default(now())
+  @@id([actorId, incidentId, key])
+}

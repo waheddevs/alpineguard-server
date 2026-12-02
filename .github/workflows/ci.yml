@@ -1,0 +1,45 @@
+name: verify
+on: [push, pull_request]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: alpine
+          POSTGRES_PASSWORD: ci-test-only-password
+          POSTGRES_DB: alpineguard_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U alpine -d alpineguard_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://alpine:ci-test-only-password@localhost:5432/alpineguard_test?schema=public
+      NODE_ENV: test
+      TEST_DATABASE_ISOLATED: "true"
+      DEMO_OPERATOR_PASSWORD: ci-isolated-operator-password
+      DEMO_VIEWER_PASSWORD: ci-isolated-viewer-password
+      TRUSTED_ORIGINS: http://localhost:3001
+      COOKIE_SECURE: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: npm --prefix api ci --omit=optional
+      - run: pip install -r cv/requirements.lock && pip install --no-deps -e cv
+      - run: python -m alpine_guard demo --root artifacts
+      - run: npm run build
+      - run: npm run lint && npm --prefix api run format:check
+      - run: npm test
+      - run: npm run db:migrate && npm run db:seed
+      - run: npm --prefix api run test:integration:external
+      - run: python -m pytest cv/tests -q
+      - run: ruff check cv && ruff format --check cv
+      - run: npm run openapi && git diff --exit-code -- docs/openapi.json
