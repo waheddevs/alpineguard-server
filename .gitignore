@@ -1,6 +1,9 @@
+# Local credentials; keep the safe configuration template versioned.
 .env
 .env.*
 !.env.example
+
+# Dependencies, build output, and local tooling state.
 node_modules/
 dist/
 coverage/
@@ -12,6 +15,8 @@ __pycache__/
 *.egg-info/
 .npm-cache/
 .local/
+
+# Generated media and downloaded model weights.
 artifacts/
 weights/
 *.mp4
